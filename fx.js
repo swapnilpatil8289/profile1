@@ -17,7 +17,7 @@
   prog();
 
   // 3D tilt and spotlight on cards
-  var TILT = '.svc, .rings li, .certs a, .stats div';
+  var TILT = '.svc, .rings li, .certs a, .stats div, .ai-card';
   function enableTilt(el) {
     el.classList.add('tilt');
     el.addEventListener('pointermove', function (e) {
@@ -31,7 +31,7 @@
   }
 
   // Scroll reveal (classes are added by script, so content stays visible without JS)
-  var targets = $$('main section > h2, .svc, .rings li, .roles > li, .certs a, .stats div, .about > *, .timeline li, .mailer, .tools');
+  var targets = $$('main section > h2, .svc, .rings li, .roles > li, .certs a, .stats div, .ai-card, .about > *, .timeline li, .mailer, .tools');
   function settle(el) {
     el.classList.remove('rv', 'in'); el.style.removeProperty('transition-delay');
     if (!reduce && fine && el.matches(TILT)) enableTilt(el);
