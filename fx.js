@@ -54,6 +54,57 @@
     targets.forEach(function (el) { io.observe(el); });
   }
 
+
+  // Radar chart built from the skill rings (single source of truth)
+  var radar = $('#radar');
+  if (radar) {
+    var SHORT = { 'Git, GitHub, GitLab': 'Git / GitLab', 'Cloud (AWS, Azure)': 'Cloud', 'ERP (ERPNext, Frappe)': 'ERP', 'REST API development': 'REST APIs', 'Web technologies': 'Web', 'Internet of Things': 'IoT' };
+    var NS = 'http://www.w3.org/2000/svg';
+    var items = $$('#rings li').map(function (li) {
+      var n = li.querySelector('span').textContent;
+      return { n: n, s: SHORT[n] || n, v: Number(li.querySelector('.val').getAttribute('data-v')) || 0 };
+    });
+    var cx = 230, cy = 215, R = 140, N = items.length;
+    var mk = function (name, attrs, parent) {
+      var e = document.createElementNS(NS, name);
+      for (var k in attrs) e.setAttribute(k, attrs[k]);
+      (parent || radar).appendChild(e); return e;
+    };
+    var pt = function (i, r) { var a = -Math.PI / 2 + i * 2 * Math.PI / N; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
+    var f1 = function (n) { return n.toFixed(1); };
+    [25, 50, 75, 100].forEach(function (l) {
+      mk('polygon', { 'class': 'rgrid', points: items.map(function (_, i) { var p = pt(i, R * l / 100); return f1(p[0]) + ',' + f1(p[1]); }).join(' ') });
+    });
+    items.forEach(function (it, i) {
+      var p = pt(i, R), q = pt(i, R + 16);
+      mk('line', { 'class': 'raxis', x1: cx, y1: cy, x2: f1(p[0]), y2: f1(p[1]) });
+      var t = mk('text', { 'class': 'rlabel', x: f1(q[0]), y: f1(q[1] + (q[1] < cy - R / 2 ? -2 : q[1] > cy + R / 2 ? 12 : 4)), 'text-anchor': q[0] < cx - 12 ? 'end' : q[0] > cx + 12 ? 'start' : 'middle' });
+      t.textContent = it.s;
+    });
+    var g = mk('g', { 'class': 'rdata' });
+    mk('polygon', { points: items.map(function (it, i) { var p = pt(i, R * it.v / 100); return f1(p[0]) + ',' + f1(p[1]); }).join(' ') }, g);
+    var avg = Math.round(items.reduce(function (a, b) { return a + b.v; }, 0) / N);
+    var cn = mk('text', { 'class': 'rcn', x: cx, y: cy - 6 }); cn.textContent = 'Average';
+    var cv2 = mk('text', { 'class': 'rcv', x: cx, y: cy + 22 }); cv2.textContent = avg + '%';
+    var show = function (it) { cn.textContent = it ? it.s : 'Average'; cv2.textContent = (it ? it.v : avg) + '%'; };
+    items.forEach(function (it, i) {
+      var p = pt(i, R * it.v / 100);
+      var d = mk('circle', { 'class': 'rdot', cx: f1(p[0]), cy: f1(p[1]), r: 5, tabindex: 0, 'aria-label': it.n + ' ' + it.v + ' percent' }, g);
+      var tt = document.createElementNS(NS, 'title'); tt.textContent = it.n + ': ' + it.v + '%'; d.appendChild(tt);
+      d.addEventListener('pointerenter', function () { show(it); });
+      d.addEventListener('focus', function () { show(it); });
+      d.addEventListener('pointerleave', function () { show(null); });
+      d.addEventListener('blur', function () { show(null); });
+    });
+  }
+
+  // Draw radar and career chart when scrolled into view
+  [radar, $('#gantt')].forEach(function (el) {
+    if (!el) return;
+    if (reduce || !('IntersectionObserver' in window)) { el.classList.add('go'); return; }
+    new IntersectionObserver(function (en, ob) { if (en[0].isIntersecting) { el.classList.add('go'); ob.disconnect(); } }, { threshold: 0.25 }).observe(el);
+  });
+
   // Typing headline
   var rot = $('#rotator');
   var words = ['automation that saves time', 'cloud and DevOps pipelines', 'REST APIs and IoT backends', 'tools people enjoy using'];
